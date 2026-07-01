@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NutriGenie – AI Nutrition Agent | Powered by IBM Watsonx.ai</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥗</text></svg>" />
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════
+     NAVBAR
+════════════════════════════════════════════════ -->
+<nav class="navbar navbar-expand-lg ng-navbar sticky-top">
+  <div class="container-fluid px-3 px-lg-4">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="#">
+      <div class="brand-icon">🥗</div>
+      <div>
+        <span class="brand-name">NutriGenie</span>
+        <span class="brand-sub d-none d-sm-inline"> AI</span>
+      </div>
+    </a>
+
+    <div class="d-flex align-items-center gap-2 ms-auto">
+      <!-- IBM Badge -->
+      <div class="ibm-badge d-none d-md-flex align-items-center gap-1">
+        <span class="badge-dot"></span>
+        <small>IBM Watsonx.ai</small>
+      </div>
+      <!-- Dark Mode Toggle -->
+      <button class="btn btn-sm theme-toggle" id="themeToggle" title="Toggle dark mode">
+        <i class="bi bi-moon-fill" id="themeIcon"></i>
+      </button>
+      <!-- Hamburger for mobile nav -->
+      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+        <i class="bi bi-list fs-5"></i>
+      </button>
+    </div>
+
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1 mt-2 mt-lg-0">
+        <li class="nav-item"><a class="nav-link nav-pill active" href="#" data-tab="chat"><i class="bi bi-chat-dots-fill me-1"></i>Chat</a></li>
+        <li class="nav-item"><a class="nav-link nav-pill" href="#" data-tab="dashboard"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link nav-pill" href="#" data-tab="mealplan"><i class="bi bi-calendar3 me-1"></i>Meal Plan</a></li>
+        <li class="nav-item"><a class="nav-link nav-pill" href="#" data-tab="family"><i class="bi bi-people-fill me-1"></i>Family</a></li>
+        <li class="nav-item"><a class="nav-link nav-pill" href="#" data-tab="profile"><i class="bi bi-person-circle me-1"></i>Profile</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════
+     HERO BANNER (visible only on first load)
+════════════════════════════════════════════════ -->
+<div class="hero-banner" id="heroBanner">
+  <div class="container py-4">
+    <div class="row align-items-center">
+      <div class="col-md-7">
+        <h1 class="hero-title">Your Personal AI <span class="highlight">Nutrition Coach</span></h1>
+        <p class="hero-sub">Powered by <strong>IBM Watsonx.ai + Granite</strong> · Indian food expertise · Family health · BMI tracking</p>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <button class="btn btn-hero" onclick="startChat('Give me a healthy Indian breakfast plan for weight loss')"><i class="bi bi-lightning-fill me-1"></i>Quick Breakfast Plan</button>
+          <button class="btn btn-hero-outline" onclick="dismissHero()">Start Chatting <i class="bi bi-arrow-right ms-1"></i></button>
+        </div>
+      </div>
+      <div class="col-md-5 text-center d-none d-md-block">
+        <div class="hero-illustration">🥗</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     MAIN CONTENT TABS
+════════════════════════════════════════════════ -->
+<main class="container-fluid px-3 px-lg-4 py-4" id="mainContent">
+
+  <!-- ─── TAB: CHAT ─── -->
+  <div class="tab-content-panel active" id="tab-chat">
+    <div class="row g-3">
+
+      <!-- Chat Window -->
+      <div class="col-lg-8">
+        <div class="ng-card h-100 d-flex flex-column">
+          <div class="card-header-ng d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+              <div class="status-dot"></div>
+              <span class="fw-600">Chat with NutriGenie</span>
+            </div>
+            <div class="d-flex gap-2">
+              <button class="btn btn-xs btn-outline-secondary" id="clearChatBtn" title="Clear conversation">
+                <i class="bi bi-trash3"></i>
+              </button>
+              <button class="btn btn-xs btn-outline-secondary" id="exportChatBtn" title="Export chat">
+                <i class="bi bi-download"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Messages -->
+          <div class="chat-messages" id="chatMessages">
+            <!-- Welcome message injected by JS -->
+          </div>
+
+          <!-- Quick Prompts -->
+          <div class="quick-prompts" id="quickPrompts">
+            <div class="quick-prompts-label">Quick asks:</div>
+            <div class="d-flex flex-wrap gap-2">
+              <button class="btn btn-qp" onclick="startChat('What should I eat for weight loss as a vegetarian Indian?')">🥗 Weight loss diet</button>
+              <button class="btn btn-qp" onclick="startChat('Suggest a high protein Indian breakfast')">💪 High protein breakfast</button>
+              <button class="btn btn-qp" onclick="startChat('Give me a diabetic-friendly Indian meal plan')">🩺 Diabetic meal plan</button>
+              <button class="btn btn-qp" onclick="startChat('What are the best Indian superfoods for immunity?')">🛡️ Immunity foods</button>
+              <button class="btn btn-qp" onclick="startChat('How many calories in a typical Indian thali?')">🍱 Thali calories</button>
+              <button class="btn btn-qp" onclick="startChat('Suggest healthy snacks for kids')">👦 Kids snacks</button>
+            </div>
+          </div>
+
+          <!-- Input -->
+          <div class="chat-input-area">
+            <div class="input-row d-flex gap-2 align-items-end">
+              <div class="input-wrapper flex-grow-1">
+                <textarea class="form-control chat-textarea" id="chatInput"
+                  placeholder="Ask NutriGenie anything about nutrition, diet, recipes…"
+                  rows="1" maxlength="1000"></textarea>
+                <span class="char-count" id="charCount">0/1000</span>
+              </div>
+              <button class="btn btn-send" id="sendBtn" title="Send message">
+                <i class="bi bi-send-fill"></i>
+              </button>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-1 px-1">
+              <small class="text-muted">Press <kbd>Enter</kbd> to send · <kbd>Shift+Enter</kbd> for new line</small>
+              <small class="text-muted model-badge" id="modelBadge">ibm/granite-3-3-8b-instruct</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar: Tips + Stats -->
+      <div class="col-lg-4 d-flex flex-column gap-3">
+
+        <!-- Nutrition Tips Card -->
+        <div class="ng-card">
+          <div class="card-header-ng">
+            <i class="bi bi-lightbulb-fill text-warning me-2"></i>Daily Nutrition Tips
+            <button class="btn btn-xs btn-outline-secondary ms-auto" onclick="loadTips()"><i class="bi bi-arrow-clockwise"></i></button>
+          </div>
+          <div class="card-body-ng" id="tipsContainer">
+            <div class="text-center py-3 text-muted"><i class="bi bi-arrow-clockwise spin"></i> Loading tips…</div>
+          </div>
+        </div>
+
+        <!-- Quick BMI Card -->
+        <div class="ng-card">
+          <div class="card-header-ng"><i class="bi bi-heart-pulse-fill text-danger me-2"></i>Quick BMI Check</div>
+          <div class="card-body-ng">
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label-sm">Weight (kg)</label>
+                <input type="number" class="form-control form-control-sm" id="quickWeight" placeholder="65" min="20" max="300" />
+              </div>
+              <div class="col-6">
+                <label class="form-label-sm">Height (cm)</label>
+                <input type="number" class="form-control form-control-sm" id="quickHeight" placeholder="170" min="100" max="250" />
+              </div>
+            </div>
+            <button class="btn btn-sm btn-primary w-100" onclick="quickBMI()">Calculate BMI</button>
+            <div id="quickBMIResult" class="mt-2"></div>
+          </div>
+        </div>
+
+        <!-- Today's Focus -->
+        <div class="ng-card">
+          <div class="card-header-ng"><i class="bi bi-star-fill text-primary me-2"></i>Today's Focus</div>
+          <div class="card-body-ng">
+            <div class="focus-grid">
+              <div class="focus-item" onclick="startChat('How much water should I drink daily?')">
+                <span class="focus-icon">💧</span>
+                <span class="focus-label">Hydration</span>
+              </div>
+              <div class="focus-item" onclick="startChat('What are the best protein sources for vegetarians?')">
+                <span class="focus-icon">💪</span>
+                <span class="focus-label">Protein</span>
+              </div>
+              <div class="focus-item" onclick="startChat('What Indian foods are rich in fiber?')">
+                <span class="focus-icon">🌾</span>
+                <span class="focus-label">Fiber</span>
+              </div>
+              <div class="focus-item" onclick="startChat('Suggest calcium-rich Indian foods')">
+                <span class="focus-icon">🦴</span>
+                <span class="focus-label">Calcium</span>
+              </div>
+              <div class="focus-item" onclick="startChat('Iron-rich Indian foods and recipes')">
+                <span class="focus-icon">🩸</span>
+                <span class="focus-label">Iron</span>
+              </div>
+              <div class="focus-item" onclick="startChat('Which Indian foods boost immunity naturally?')">
+                <span class="focus-icon">🛡️</span>
+                <span class="focus-label">Immunity</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── TAB: DASHBOARD ─── -->
+  <div class="tab-content-panel" id="tab-dashboard">
+    <h4 class="section-title mb-4"><i class="bi bi-speedometer2 me-2"></i>Nutrition Dashboard</h4>
+
+    <div class="row g-3 mb-4">
+      <!-- BMI Calculator Full -->
+      <div class="col-md-6 col-xl-4">
+        <div class="ng-card h-100">
+          <div class="card-header-ng"><i class="bi bi-calculator-fill me-2 text-primary"></i>BMI Calculator</div>
+          <div class="card-body-ng">
+            <div class="mb-3">
+              <label class="form-label">Weight (kg)</label>
+              <input type="number" class="form-control" id="bmiWeight" placeholder="65" min="20" max="300" />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Height (cm)</label>
+              <input type="number" class="form-control" id="bmiHeight" placeholder="170" min="100" max="250" />
+            </div>
+            <button class="btn btn-primary w-100 mb-3" onclick="calculateBMI()">
+              <i class="bi bi-calculator me-2"></i>Calculate BMI
+            </button>
+            <div id="bmiResult"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calorie Calculator -->
+      <div class="col-md-6 col-xl-4">
+        <div class="ng-card h-100">
+          <div class="card-header-ng"><i class="bi bi-fire me-2 text-warning"></i>Daily Calorie Calculator</div>
+          <div class="card-body-ng">
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label-sm">Age</label>
+                <input type="number" class="form-control form-control-sm" id="calAge" placeholder="25" />
+              </div>
+              <div class="col-6">
+                <label class="form-label-sm">Gender</label>
+                <select class="form-select form-select-sm" id="calGender">
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label-sm">Weight (kg)</label>
+                <input type="number" class="form-control form-control-sm" id="calWeight" placeholder="65" />
+              </div>
+              <div class="col-6">
+                <label class="form-label-sm">Height (cm)</label>
+                <input type="number" class="form-control form-control-sm" id="calHeight" placeholder="170" />
+              </div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label-sm">Activity Level</label>
+              <select class="form-select form-select-sm" id="calActivity">
+                <option value="sedentary">Sedentary (desk job)</option>
+                <option value="light">Light (1-3 days/week)</option>
+                <option value="moderate" selected>Moderate (3-5 days/week)</option>
+                <option value="active">Active (6-7 days/week)</option>
+                <option value="very_active">Very Active (athlete)</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label-sm">Goal</label>
+              <select class="form-select form-select-sm" id="calGoal">
+                <option value="lose_weight">Lose Weight</option>
+                <option value="maintain" selected>Maintain Weight</option>
+                <option value="gain_weight">Gain Weight</option>
+                <option value="gain_muscle">Build Muscle</option>
+              </select>
+            </div>
+            <button class="btn btn-warning w-100 text-dark mb-3" onclick="calculateCalories()">
+              <i class="bi bi-fire me-2"></i>Calculate Needs
+            </button>
+            <div id="calorieResult"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Macros Overview -->
+      <div class="col-xl-4">
+        <div class="ng-card h-100">
+          <div class="card-header-ng"><i class="bi bi-pie-chart-fill me-2 text-success"></i>Macro Breakdown</div>
+          <div class="card-body-ng d-flex flex-column align-items-center justify-content-center" id="macroDisplay">
+            <div class="text-center text-muted py-4">
+              <i class="bi bi-pie-chart fs-1 mb-2 d-block"></i>
+              <small>Calculate your calories first to see macro targets</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nutrition Stats Row -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="stat-card stat-green">
+          <div class="stat-icon">🥦</div>
+          <div class="stat-value" id="statVeggies">5</div>
+          <div class="stat-label">Servings of Veggies/day</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card stat-blue">
+          <div class="stat-icon">💧</div>
+          <div class="stat-value" id="statWater">8</div>
+          <div class="stat-label">Glasses of Water/day</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card stat-orange">
+          <div class="stat-icon">🌾</div>
+          <div class="stat-value">25g</div>
+          <div class="stat-label">Daily Fiber Target</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card stat-purple">
+          <div class="stat-icon">🥛</div>
+          <div class="stat-value">3</div>
+          <div class="stat-label">Dairy Servings/day</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Indian Food Nutrition Table -->
+    <div class="ng-card">
+      <div class="card-header-ng"><i class="bi bi-table me-2 text-info"></i>Indian Food Nutrition Reference</div>
+      <div class="card-body-ng p-0">
+        <div class="table-responsive">
+          <table class="table ng-table mb-0">
+            <thead>
+              <tr>
+                <th>Food Item</th>
+                <th>Serving</th>
+                <th>Calories</th>
+                <th>Protein</th>
+                <th>Carbs</th>
+                <th>Fat</th>
+                <th>Fiber</th>
+              </tr>
+            </thead>
+            <tbody id="foodTableBody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── TAB: MEAL PLAN ─── -->
+  <div class="tab-content-panel" id="tab-mealplan">
+    <h4 class="section-title mb-4"><i class="bi bi-calendar3 me-2"></i>Weekly Meal Planner</h4>
+
+    <!-- Config Row -->
+    <div class="ng-card mb-4">
+      <div class="card-header-ng"><i class="bi bi-sliders me-2"></i>Customize Your Meal Plan</div>
+      <div class="card-body-ng">
+        <div class="row g-3 align-items-end">
+          <div class="col-sm-6 col-md-3">
+            <label class="form-label">Target Calories/day</label>
+            <input type="number" class="form-control" id="mpCalories" value="2000" min="1200" max="4000" />
+          </div>
+          <div class="col-sm-6 col-md-3">
+            <label class="form-label">Diet Type</label>
+            <select class="form-select" id="mpDietType">
+              <option value="vegetarian" selected>Vegetarian</option>
+              <option value="vegan">Vegan</option>
+              <option value="non-vegetarian">Non-Vegetarian</option>
+              <option value="jain">Jain</option>
+            </select>
+          </div>
+          <div class="col-sm-6 col-md-3">
+            <label class="form-label">Days</label>
+            <select class="form-select" id="mpDays">
+              <option value="3">3 Days</option>
+              <option value="5">5 Days</option>
+              <option value="7" selected>7 Days</option>
+            </select>
+          </div>
+          <div class="col-sm-6 col-md-3">
+            <button class="btn btn-success w-100" onclick="generateMealPlan()">
+              <i class="bi bi-magic me-2"></i>Generate Plan
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Meal Plan Display -->
+    <div id="mealPlanDisplay">
+      <div class="text-center py-5 text-muted">
+        <div class="empty-state-icon">📅</div>
+        <h5>No meal plan generated yet</h5>
+        <p>Configure your preferences above and click "Generate Plan"</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── TAB: FAMILY ─── -->
+  <div class="tab-content-panel" id="tab-family">
+    <h4 class="section-title mb-4"><i class="bi bi-people-fill me-2"></i>Family Nutrition Manager</h4>
+
+    <div class="row g-3">
+      <!-- Add Member -->
+      <div class="col-lg-4">
+        <div class="ng-card">
+          <div class="card-header-ng"><i class="bi bi-person-plus-fill me-2 text-success"></i>Add Family Member</div>
+          <div class="card-body-ng">
+            <div class="mb-3">
+              <label class="form-label">Name</label>
+              <input type="text" class="form-control" id="fmName" placeholder="e.g., Priya" />
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label-sm">Age</label>
+                <input type="number" class="form-control form-control-sm" id="fmAge" placeholder="25" />
+              </div>
+              <div class="col-6">
+                <label class="form-label-sm">Gender</label>
+                <select class="form-select form-select-sm" id="fmGender">
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label-sm">Weight (kg)</label>
+                <input type="number" class="form-control form-control-sm" id="fmWeight" placeholder="65" />
+              </div>
+              <div class="col-6">
+                <label class="form-label-sm">Height (cm)</label>
+                <input type="number" class="form-control form-control-sm" id="fmHeight" placeholder="165" />
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label-sm">Health Goal</label>
+              <select class="form-select form-select-sm" id="fmGoal">
+                <option value="maintain">Maintain Weight</option>
+                <option value="lose_weight">Lose Weight</option>
+                <option value="gain_weight">Gain Weight</option>
+                <option value="gain_muscle">Build Muscle</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label-sm">Diet Type</label>
+              <select class="form-select form-select-sm" id="fmDiet">
+                <option value="vegetarian">Vegetarian</option>
+                <option value="vegan">Vegan</option>
+                <option value="non-vegetarian">Non-Vegetarian</option>
+                <option value="jain">Jain</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label-sm">Medical Conditions</label>
+              <input type="text" class="form-control form-control-sm" id="fmConditions" placeholder="diabetes, hypertension, etc." />
+            </div>
+            <button class="btn btn-success w-100" onclick="addFamilyMember()">
+              <i class="bi bi-plus-circle me-2"></i>Add Member
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Family Members List -->
+      <div class="col-lg-8">
+        <div id="familyMembersGrid">
+          <div class="text-center py-5 text-muted">
+            <div class="empty-state-icon">👨‍👩‍👧‍👦</div>
+            <h5>No family members added yet</h5>
+            <p>Add your family members to get personalized nutrition plans for everyone</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── TAB: PROFILE ─── -->
+  <div class="tab-content-panel" id="tab-profile">
+    <h4 class="section-title mb-4"><i class="bi bi-person-circle me-2"></i>My Profile</h4>
+
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <div class="ng-card">
+          <div class="card-header-ng"><i class="bi bi-person-fill me-2 text-primary"></i>Personal Information</div>
+          <div class="card-body-ng">
+            <div class="mb-3">
+              <label class="form-label">Full Name</label>
+              <input type="text" class="form-control" id="profileName" placeholder="Your name" />
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-md-6">
+                <label class="form-label">Age</label>
+                <input type="number" class="form-control" id="profileAge" placeholder="25" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Gender</label>
+                <select class="form-select" id="profileGender">
+                  <option value="">Select gender</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                  <option value="other">Other / Prefer not to say</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Weight (kg)</label>
+                <input type="number" class="form-control" id="profileWeight" placeholder="65" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Height (cm)</label>
+                <input type="number" class="form-control" id="profileHeight" placeholder="170" />
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Activity Level</label>
+              <select class="form-select" id="profileActivity">
+                <option value="sedentary">Sedentary (desk job, minimal movement)</option>
+                <option value="light">Light (1-3 workouts per week)</option>
+                <option value="moderate" selected>Moderate (3-5 workouts per week)</option>
+                <option value="active">Active (6-7 workouts per week)</option>
+                <option value="very_active">Very Active (athlete / physical job)</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Health Goal</label>
+              <select class="form-select" id="profileGoal">
+                <option value="lose_weight">Lose Weight</option>
+                <option value="maintain" selected>Maintain Weight</option>
+                <option value="gain_weight">Gain Weight</option>
+                <option value="gain_muscle">Build Muscle</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="ng-card mb-3">
+          <div class="card-header-ng"><i class="bi bi-heart-fill me-2 text-danger"></i>Dietary Preferences</div>
+          <div class="card-body-ng">
+            <div class="mb-3">
+              <label class="form-label">Diet Type</label>
+              <select class="form-select" id="profileDiet">
+                <option value="vegetarian">Vegetarian</option>
+                <option value="vegan">Vegan</option>
+                <option value="non-vegetarian">Non-Vegetarian</option>
+                <option value="jain">Jain</option>
+                <option value="keto">Keto</option>
+                <option value="mediterranean">Mediterranean</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Food Allergies / Intolerances</label>
+              <input type="text" class="form-control" id="profileAllergies" placeholder="e.g., nuts, gluten, lactose" />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Medical Conditions</label>
+              <input type="text" class="form-control" id="profileConditions" placeholder="e.g., diabetes, PCOS, thyroid" />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Favorite Indian Cuisines</label>
+              <div class="cuisine-chips" id="cuisineChips">
+                <span class="chip" data-value="north-indian" onclick="toggleChip(this)">North Indian</span>
+                <span class="chip" data-value="south-indian" onclick="toggleChip(this)">South Indian</span>
+                <span class="chip" data-value="gujarati" onclick="toggleChip(this)">Gujarati</span>
+                <span class="chip" data-value="bengali" onclick="toggleChip(this)">Bengali</span>
+                <span class="chip" data-value="maharashtrian" onclick="toggleChip(this)">Maharashtrian</span>
+                <span class="chip" data-value="punjabi" onclick="toggleChip(this)">Punjabi</span>
+                <span class="chip active" data-value="all" onclick="toggleChip(this)">All cuisines</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ng-card">
+          <div class="card-body-ng">
+            <button class="btn btn-primary w-100 mb-2" onclick="saveProfile()">
+              <i class="bi bi-check-circle me-2"></i>Save Profile
+            </button>
+            <button class="btn btn-outline-success w-100" onclick="getPersonalizedPlan()">
+              <i class="bi bi-magic me-2"></i>Get My Personalized Plan
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════
+     TOAST NOTIFICATIONS
+════════════════════════════════════════════════ -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+
+<!-- ═══════════════════════════════════════════════
+     LOADING OVERLAY
+════════════════════════════════════════════════ -->
+<div class="loading-overlay" id="loadingOverlay" style="display:none;">
+  <div class="loading-content">
+    <div class="ng-spinner"></div>
+    <div class="loading-text">NutriGenie is thinking…</div>
+    <div class="loading-sub">Powered by IBM Watsonx.ai + Granite</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     FOOTER
+════════════════════════════════════════════════ -->
+<footer class="ng-footer">
+  <div class="container-fluid px-4">
+    <div class="row align-items-center">
+      <div class="col-md-6">
+        <span class="fw-500">🥗 NutriGenie AI</span>
+        <span class="text-muted ms-2">· For informational purposes only · Not a substitute for medical advice</span>
+      </div>
+      <div class="col-md-6 text-md-end mt-2 mt-md-0">
+        <small class="text-muted">Powered by <strong>IBM Watsonx.ai</strong> + <strong>Granite</strong> models</small>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- Bootstrap JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Custom JS -->
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
